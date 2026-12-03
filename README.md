@@ -112,7 +112,7 @@ uv run python arm.py gripper
 - 戻る途中で重さのためにトルクが大きくなったら（モーター上限の95%超）、その場で保持して待ち、1 秒続いたときだけ無効化する。
 - 白のサーボは ±180° で値が折り返すが、つなげて連続した角度として扱う。
 
-**関節ごとの設定**（`robot/teleop.py` の `DEFAULT_MAP`）
+**関節ごとの設定**（`rebot/teleop.py` の `DEFAULT_MAP`）
 
 | 銀 | 白の ID | 向き | 倍率 | 止めるトルク |
 |---|---|---|---|---|
@@ -175,19 +175,19 @@ uv run python arm.py gripper
 | ファイル | 内容 |
 |---|---|
 | `arm.py` | コマンドの入口（上の全コマンド） |
-| `robot/teleop.py` | 全関節の連動（関節ごとの設定 `DEFAULT_MAP`、安全停止、戻り動作、つかむ動作） |
-| `robot/net.py` | 2台 PC 間の UDP 送受信 |
-| `robot/b601.py` | 銀の角度換算と、安全付きの1関節移動 |
-| `robot/damiao.py` | Damiao USB-CAN の通信（フレーム、レジスタ読み書き、有効/無効、位置速度指令） |
-| `robot/arm102.py` | 白い Arm 102（FashionStar サーボ）の角度読み出し |
-| `robot/sim.py` | 実機なしで試すためのシミュレーター |
+| `rebot/teleop.py` | 全関節の連動（関節ごとの設定 `DEFAULT_MAP`、安全停止、戻り動作、つかむ動作） |
+| `rebot/net.py` | 2台 PC 間の UDP 送受信 |
+| `rebot/b601.py` | 銀の角度換算と、安全付きの1関節移動 |
+| `rebot/damiao.py` | Damiao USB-CAN の通信（フレーム、レジスタ読み書き、有効/無効、位置速度指令） |
+| `rebot/arm102.py` | 白い Arm 102（FashionStar サーボ）の角度読み出し |
+| `rebot/sim.py` | 実機なしで試すためのシミュレーター |
 | `Start_*.cmd` | ダブルクリックで起動するためのファイル |
 
 ### Python から直接使う
 
 ```python
-from robot.damiao import DamiaoBus
-from robot.b601 import B601Arm, MoveConfig
+from rebot.damiao import DamiaoBus
+from rebot.b601 import B601Arm, MoveConfig
 
 with DamiaoBus.open() as bus:          # DamiaoBus.open("COM3") でも可
     arm = B601Arm(bus)
