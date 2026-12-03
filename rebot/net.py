@@ -25,7 +25,7 @@ MAGIC = b"RB01"
 _FMT = "<4sId7f"
 PACKET_SIZE = struct.calcsize(_FMT)
 N_SERVOS = 7
-STALE_S = 0.3          # no packet for this long = connection lost
+STALE_S = 2.0          # default: no packet for this long = connection lost
 
 
 class LeaderLost(SoftFault):
@@ -69,7 +69,8 @@ class LeaderSender:
 class LeaderReceiver:
     """Listens in a background thread and keeps only the newest packet."""
 
-    def __init__(self, port: int = DEFAULT_PORT, allow_host: str | None = None):
+    def __init__(self, port: int = DEFAULT_PORT, allow_host: str | None = None, stale_s: float = STALE_S):
+        self.stale_s = stale_s
         self.allow_ip = socket.gethostbyname(allow_host) if allow_host else None
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.bind(("0.0.0.0", port))
@@ -130,7 +131,7 @@ class LeaderReceiver:
         with self._lock:
             age = self.age_s()
             a = self.angles[sid]
-        if age > STALE_S:
+        if age > self.stale_s:
             raise LeaderLost(f"no data from the white arm PC for {age:.2f} s (network)")
         if math.isnan(a):
             raise LeaderLost(f"white servo {sid} did not answer on the white arm PC")

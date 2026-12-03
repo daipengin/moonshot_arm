@@ -248,7 +248,7 @@ def cmd_gripper(args):
     cmd_teleop(argparse.Namespace(port=args.port, leader_port=args.leader_port, sim=args.sim,
                                   seconds=args.seconds, joints=[7], invert=[], range=None,
                                   no_hold=True, dry_run=False, yes=False, remote=args.remote,
-                                  net_port=args.net_port, allow=args.allow))
+                                  net_port=args.net_port, allow=args.allow, net_timeout=args.net_timeout))
 
 
 def cmd_teleop(args):
@@ -263,7 +263,7 @@ def cmd_teleop(args):
     if getattr(args, "remote", False):
         from rebot.net import LeaderReceiver
 
-        receiver = LeaderReceiver(args.net_port, args.allow)
+        receiver = LeaderReceiver(args.net_port, args.allow, args.net_timeout)
         import socket
         try:
             ips = [ip for ip in socket.gethostbyname_ex(socket.gethostname())[2] if not ip.startswith("127.")]
@@ -431,6 +431,8 @@ def main():
                         help="take white angles from another PC over the network (run leader-send there)")
         sp.add_argument("--net-port", type=int, default=50601, help="UDP port for --remote (default 50601)")
         sp.add_argument("--allow", help="with --remote, accept data only from this IP address")
+        sp.add_argument("--net-timeout", type=float, default=2.0,
+                        help="with --remote, stop (return to start) after this many seconds without data (default 2)")
 
     sub.add_parser("ports", help="list serial ports").set_defaults(func=cmd_ports)
     sp = sub.add_parser("status", help="read all 7 B601 joints"); common(sp); sp.set_defaults(func=cmd_status)
