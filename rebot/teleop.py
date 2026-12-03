@@ -100,6 +100,7 @@ class TeleopResult:
     start_deg: dict = field(default_factory=dict)
     final_deg: dict = field(default_factory=dict)
     cycles: int = 0
+    read_retries: int = 0           # feedback frames missed once and read again
     cycle_hz: float = 0.0
     max_tracking_err_deg: dict = field(default_factory=dict)
     max_abs_torque_nm: dict = field(default_factory=dict)
@@ -196,6 +197,14 @@ def teleop(arm: B601Arm, leader_read, maps: list[JointMap], duration_s: float,
             row[f"j{j}_status"] = None if st is None else st.status
         rows.append(row)
 
+    def read_st(j):
+        """Feedback with one retry: a single missed CAN reply is not a reason to drop the arm."""
+        try:
+            return arm.read_joint(j)
+        except DamiaoError:
+            res.read_retries += 1
+            return arm.read_joint(j, 0.15)
+
     def check(j, st, cmd_j, m, track=True, torque_limit=None):
         tl = m.torque_limit_nm if torque_limit is None else torque_limit
         if torque_limit is None and m.grip_sign and not m.hold and m.grip_sign * st.torque_nm > 0:
@@ -259,7 +268,7 @@ def teleop(arm: B601Arm, leader_read, maps: list[JointMap], duration_s: float,
                     touched.append(m.joint)
                     bus.write_register(m.joint, REG_TIMEOUT, SAFE_TIMEOUT_RAW)
             for m in maps:
-                st = arm.read_joint(m.joint)
+                st = read_st(m.joint)
                 if st.status != STATUS_DISABLED or abs(st.position_deg - start[m.joint]) > 0.2:
                     raise SafetyStop(f"J{m.joint} changed before enable")
             res.enable_attempted = True
@@ -321,7 +330,7 @@ def teleop(arm: B601Arm, leader_read, maps: list[JointMap], duration_s: float,
                         cmd[j] += max(-lim, min(lim, want - cmd[j]))
                     if not dry_run:
                         bus.pos_vel(j, math.radians(cmd[j]), drive_speed[j])
-                    sts[j] = arm.read_joint(j)
+                    sts[j] = read_st(j)
                 log("follow", white, cmd, sts)
                 prev = sts
                 res.cycles += 1
@@ -345,7 +354,7 @@ def teleop(arm: B601Arm, leader_read, maps: list[JointMap], duration_s: float,
             soft_error = str(e)
             report(f"STOP: {soft_error} - lowering back to the start pose, then disabling.")
             for j in js:
-                cmd[j] = arm.read_joint(j).position_deg   # continue from where the arm really is
+                cmd[j] = read_st(j).position_deg   # continue from where the arm really is
 
         # ---------------- controlled return (normal end and torque/tracking stop) ----------------
         if not dry_run:
@@ -364,7 +373,7 @@ def teleop(arm: B601Arm, leader_read, maps: list[JointMap], duration_s: float,
                     lim = m.return_speed_deg_s * dt
                     cmd[j] += max(-lim, min(lim, goal[j] - cmd[j]))
                     bus.pos_vel(j, math.radians(cmd[j]), drive_speed[j])
-                    sts[j] = arm.read_joint(j)
+                    sts[j] = read_st(j)
                     if sts[j].status != STATUS_ENABLED:
                         raise SafetyStop(f"J{j} drive status {sts[j].status} while returning")
                     tl = max(m.torque_limit_nm, RETURN_TORQUE_FRACTION * arm.limits(j).tmax_nm)

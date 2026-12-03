@@ -341,7 +341,7 @@ def _teleop_run(args, receiver):
             res = teleop(B601Arm(bus), leader_read, maps, args.seconds, HERE / "runs", args.dry_run, confirm)
         except SafetyStop as e:
             sys.exit(f"Preflight refused: {e}")
-    print(f"result={res.result} cycles={res.cycles} ({res.cycle_hz:.0f} Hz) returned={res.returned_to_start}"
+    print(f"result={res.result} cycles={res.cycles} ({res.cycle_hz:.0f} Hz) read_retries={res.read_retries} returned={res.returned_to_start}"
           f" disabled={res.disable_confirmed} stopped_by_user={res.stopped_by_user}")
     for j in res.joints:
         print(f"  J{j}: start {res.start_deg.get(j, float('nan')):8.2f}  final {res.final_deg.get(j, float('nan')):8.2f}"
