@@ -18,22 +18,62 @@
 
 COM 番号は差し直すと変わることがあるが、上の目印で自動的に見つけるので指定しなくてよい。
 
-## 2. セットアップ（PC ごとに1回）
+## 2. 新しい PC でのセットアップ（PC ごとに1回）
+
+### 2-1. git と uv を入れる（入っていなければ）
+
+PowerShell で：
 
 ```powershell
-git clone https://github.com/daipengin/moonshot_arm.git
-cd moonshot_arm
+winget install --id Git.Git -e
+winget install --id astral-sh.uv -e
+```
+
+入れたら PowerShell を**いったん閉じて開き直し**、`git --version` と `uv --version` で確認する。
+
+初めて git を使う PC では、コミットに残す名前とメールを設定する（GitHub のアカウントに合わせる）：
+
+```powershell
+git config --global user.name "GitHubのユーザー名"
+git config --global user.email "GitHubに登録したメール"
+```
+
+### 2-2. リポジトリを取得して環境を作る
+
+置きたい場所（例: `Downloads\ムーンショット`）で：
+
+```powershell
+git clone https://github.com/daipengin/moonshot_arm.git rebot_arm
+cd rebot_arm
 uv sync
 ```
 
-更新を取り込むとき：
+- このリポジトリは **Private**。clone のときにブラウザで GitHub のサインイン画面が出たら、リポジトリにアクセスできるアカウントでサインインする（ほかの人のアカウントで使うときは、先にオーナーが GitHub の Settings → Collaborators で招待しておく）。
+- `uv sync` で Python 3.12 と pyserial が `.venv` に入る（Python を別に入れる必要はない）。
+- 動作確認（ロボットなし）：`uv run python arm.py teleop --sim --seconds 3` が `result=complete` で終われば OK。
+
+> 注意：コマンドは必ずこのフォルダ（`rebot_arm`）の中で実行する。別のフォルダ（Anaconda の環境が有効な場所など）で `uv run` すると、関係ないパッケージのエラーが出ることがある。
+
+### 2-3. 更新を取り込む・変更を共有する
+
+ほかの PC で変更されたものを取り込む（作業の前に毎回）：
 
 ```powershell
 git pull
 uv sync
 ```
 
-> 注意：コマンドは必ずこのフォルダの中で実行する。別のフォルダ（Anaconda の環境が有効な場所など）で `uv run` すると、関係ないパッケージのエラーが出ることがある。
+この PC で変更したものを共有する：
+
+```powershell
+git add -A
+git commit -m "何を変えたか"
+git push
+```
+
+- `push` が `rejected` になったら、ほかの PC が先に push している。`git pull` してから、もう一度 `git push`。
+- 2台で同じファイルの同じ所を変えると `pull` で衝突（conflict）になる。どちらか1台で変更してから、もう1台は `pull` してから変更すると起きにくい。
+- `runs/`（実験ログ）と `.venv/` は共有しない（PC ごとに残る）。
 
 ## 3. まず接続を確かめる
 
