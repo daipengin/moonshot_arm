@@ -12,7 +12,7 @@ wheels = [
 ]
 
 [[package]]
-name = "rebot-arm"
+name = "robot-arm"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

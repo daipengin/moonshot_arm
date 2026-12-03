@@ -15,8 +15,8 @@ import sys
 import time
 from pathlib import Path
 
-from rebot.b601 import B601Arm, MoveConfig, SafetyStop
-from rebot.damiao import JOINTS, REGISTER_NAMES, DamiaoBus, DamiaoError
+from robot.b601 import B601Arm, MoveConfig, SafetyStop
+from robot.damiao import JOINTS, REGISTER_NAMES, DamiaoBus, DamiaoError
 
 HERE = Path(__file__).resolve().parent
 MAX_DELTA_WITHOUT_FLAG = 10.0
@@ -25,7 +25,7 @@ _SIM_BRIDGE = None  # one simulated arm per process, so state carries across ste
 
 def open_bus(args) -> DamiaoBus:
     if args.sim:
-        from rebot.sim import FakeBridge
+        from robot.sim import FakeBridge
 
         global _SIM_BRIDGE
         if _SIM_BRIDGE is None:
@@ -110,7 +110,7 @@ def cmd_follow(args):
     import math
     import time
 
-    from rebot.b601 import FollowConfig, follow_joint
+    from robot.b601 import FollowConfig, follow_joint
 
     cfg = FollowConfig(leader_id=args.leader_id, scale=args.scale, invert=args.invert,
                        range_deg=args.range, max_speed_deg_s=args.speed, tracking_tol_deg=args.tolerance,
@@ -133,7 +133,7 @@ def cmd_follow(args):
                 t = time.perf_counter() - t0
                 return -84.5 + (0.0 if t < 1.5 else 10.0 * math.sin((t - 1.5) * 0.6))
         else:
-            from rebot.arm102 import Arm102
+            from robot.arm102 import Arm102
 
             leader = stack.enter_context(Arm102.open(args.leader_port))
 
@@ -159,7 +159,7 @@ def cmd_follow(args):
         sys.exit(1)
 
 
-# Gripper, tuned on 2026-12-04 (see README_JA.md):
+# Gripper, tuned on 2026-12-04 (see README.md):
 # white ID 6: closed ~0°, open ~+54° / silver J7: + closes, closed end ~+22°, open ~-272°.
 # Every run starts by calibrating the closed end, because the J7 zero is not reliable.
 CAL_SPEED_DEG_S = 40.0     # close speed while looking for the end (full stroke ~7 s)
@@ -257,11 +257,11 @@ def cmd_teleop(args):
     import math
     import time
 
-    from rebot.teleop import build_maps, teleop
+    from robot.teleop import build_maps, teleop
 
     receiver = None
     if getattr(args, "remote", False):
-        from rebot.net import LeaderReceiver
+        from robot.net import LeaderReceiver
 
         receiver = LeaderReceiver(args.net_port, args.allow)
         import socket
@@ -292,7 +292,7 @@ def _teleop_run(args, receiver):
     import math
     import time
 
-    from rebot.teleop import build_maps, teleop
+    from robot.teleop import build_maps, teleop
 
     joints = sorted(set(args.joints))
     maps = build_maps(joints, args.invert, args.range, start_check=not args.dry_run,
@@ -327,7 +327,7 @@ def _teleop_run(args, receiver):
                 t = time.perf_counter() - t0
                 return 10.0 * sid + (0.0 if t < 1.5 else 8.0 * math.sin((t - 1.5) * (0.5 + 0.1 * sid)))
         else:
-            from rebot.arm102 import Arm102
+            from robot.arm102 import Arm102
 
             leader = stack.enter_context(Arm102.open(args.leader_port))
 
@@ -359,7 +359,7 @@ def cmd_leader_send(args):
     import contextlib
     import math
 
-    from rebot.net import LeaderSender
+    from robot.net import LeaderSender
 
     with contextlib.ExitStack() as stack:
         tx = stack.enter_context(LeaderSender(args.to, args.net_port))
@@ -370,7 +370,7 @@ def cmd_leader_send(args):
                 t = time.perf_counter() - t0
                 return 10.0 * sid + (0.0 if t < 10.0 else 8.0 * math.sin((t - 10.0) * (0.5 + 0.1 * sid)))
         else:
-            from rebot.arm102 import Arm102
+            from robot.arm102 import Arm102
 
             leader = stack.enter_context(Arm102.open(args.port))
 
@@ -408,7 +408,7 @@ def cmd_leader_send(args):
 
 
 def cmd_leader(args):
-    from rebot.arm102 import Arm102
+    from robot.arm102 import Arm102
 
     with Arm102.open(args.port) as arm:
         for r in arm.read_all():

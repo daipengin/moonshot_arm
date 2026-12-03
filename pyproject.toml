@@ -1,5 +1,5 @@
 [project]
-name = "rebot-arm"
+name = "robot-arm"
 version = "0.1.0"
 description = "reBot Arm B601-DM (Damiao USB-CAN) and Arm 102 leader control from Python"
 requires-python = ">=3.12,<3.13"
